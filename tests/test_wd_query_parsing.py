@@ -85,6 +85,25 @@ class TestWikidataQueryParsing(Basetest):
         query_ids = [query.query_id for query in extractor.named_query_list.queries]
         self.assertEqual(["entities-with-labels--examples@akf.kgi.uni-mannheim.de"], query_ids)
 
+    def test_query_with_pipe(self):
+        """
+        A | in a query does not cut the query off,
+        not even before a <tvar name="1">, and named template arguments stay out of the query
+        """
+        wikitext = """== Property paths ==
+{{SPARQL|query=SELECT * { ?item wdt:P279+|wdt:P31+ wd:Q1 ; wdt:P18|wdt:P117 ?image }|shortURL=37j}}
+== Comment ==
+{{SPARQL|query=SELECT * { ?item wdt:P291|wdt:P840 ?place } # <tvar name="1">?place</tvar>|highlight=1}}
+"""
+        extractor = self.wikidata_example_extractor
+        extractor.extract_queries(wikitext)
+        sparqls = [query.sparql for query in extractor.named_query_list.queries]
+        expected = [
+            "SELECT * { ?item wdt:P279+|wdt:P31+ wd:Q1 ; wdt:P18|wdt:P117 ?image }",
+            "SELECT * { ?item wdt:P291|wdt:P840 ?place } # ?place",
+        ]
+        self.assertEqual(expected, sparqls)
+
     def test_short_url_trailing_punctuation(self):
         """
         A short url at the end of a sentence is extracted without the punctuation

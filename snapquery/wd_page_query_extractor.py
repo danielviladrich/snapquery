@@ -32,6 +32,7 @@ class WikidataQueryExtractor:
 
     # Regex to clean up <translate> tags often found in localized pages
     RE_TRANSLATE_TAGS = re.compile(r"<translate>(.*?)<\/translate>", flags=re.DOTALL)
+    RE_TVAR_TAGS = re.compile(r"<tvar name=[^<>]*>(.*?)</tvar>", flags=re.DOTALL)
     RE_TRANS_COMMENT = re.compile(r"<!--T:\d+-->")
 
     # Regex to handle section headers cleanup
@@ -207,9 +208,12 @@ class WikidataQueryExtractor:
         if self.template_name:
             template = self.get_template(section.templates)
             if template:
-                if template.arguments:
-                    # Assuming the first argument contains the query text
-                    sparql = template.arguments[0].value
+                # MediaWiki removes the <tvar name="1"> tags first, so their = does not name an argument
+                arguments = Template(self.RE_TVAR_TAGS.sub(r"\1", template.string)).arguments
+                if arguments:
+                    # Assuming the first argument contains the query text up to its first |
+                    # and the positional arguments the rest, see https://www.wikidata.org/wiki/Module:ConcatArgs
+                    sparql = "|".join([arguments[0].value] + [arg.value for arg in arguments[1:] if arg.positional])
                     if sparql:
                         query = self.create_named_query(title=section.title, markup=section.plain_text(), sparql=sparql)
                         self.named_query_list.add(query)
