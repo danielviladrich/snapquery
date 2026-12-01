@@ -116,6 +116,20 @@ class TestWikidataQueryParsing(Basetest):
         ]
         self.assertEqual(["https://w.wiki/7Kj6"], short_urls)
 
+    def test_query_with_wiki_markup(self):
+        """
+        In a query {{!}} becomes | and an HTML comment is removed, the rest stays as it is
+        """
+        wikitext = """== Query ==
+{{SPARQL|query=<!-- a
+note -->SELECT * { <http://example.org/a--b> wdt:P31{{!}}wdt:P279 "{!} <!- ->" } # <- or -->}}
+"""
+        extractor = self.wikidata_example_extractor
+        extractor.extract_queries(wikitext)
+        sparqls = [query.sparql for query in extractor.named_query_list.queries]
+        expected = ['SELECT * { <http://example.org/a--b> wdt:P31|wdt:P279 "{!} <!- ->" } # <- or -->']
+        self.assertEqual(expected, sparqls)
+
     @unittest.skipIf(Basetest.inPublicCI(), "unreliable execution in CI")
     def test_wikidata_thesis_toolkit(self):
         """

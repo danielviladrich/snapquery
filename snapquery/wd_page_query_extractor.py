@@ -35,6 +35,9 @@ class WikidataQueryExtractor:
     RE_TVAR_TAGS = re.compile(r"<tvar name=[^<>]*>(.*?)</tvar>", flags=re.DOTALL)
     RE_TRANS_COMMENT = re.compile(r"<!--T:\d+-->")
 
+    # Regex for HTML comments other than the translation comments above
+    RE_HTML_COMMENT = re.compile(r"<!--(?!T:\d+-->).*?-->", flags=re.DOTALL)
+
     # Regex to handle section headers cleanup
     RE_SECTION_HEADER = re.compile(r"\n*={2,4}.*?={2,4}\n*")
 
@@ -217,6 +220,8 @@ class WikidataQueryExtractor:
                     rest = [arg.value for arg in arguments if arg.positional and arg is not start]
                     sparql = "|".join([start.value] + rest)
                     if sparql:
+                        # as MediaWiki does before it publishes the query
+                        sparql = self.RE_HTML_COMMENT.sub("", sparql).replace("{{!}}", "|")
                         query = self.create_named_query(title=section.title, markup=section.plain_text(), sparql=sparql)
                         self.named_query_list.add(query)
             return
