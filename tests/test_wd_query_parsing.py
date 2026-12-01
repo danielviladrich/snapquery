@@ -141,6 +141,23 @@ class TestWikidataQueryParsing(Basetest):
         )
         self.assertEqual(len(extractor.errors), 0, f"Errors occurred during extraction: {', '.join(extractor.errors)}")
 
+    def test_query_argument_not_first(self):
+        """
+        The query is taken from the query argument, wherever it is, or else from the first argument
+        """
+        wikitext = """== Named ==
+{{SPARQL
+ | scholarly=true
+ | query =SELECT * { ?s ?p ?o }
+}}
+== Unnamed ==
+{{SPARQL|ASK { ?s ?p ?o }|label=Try it}}
+"""
+        extractor = self.wikidata_example_extractor
+        extractor.extract_queries(wikitext)
+        sparqls = [query.sparql for query in extractor.named_query_list.queries]
+        self.assertEqual(["SELECT * { ?s ?p ?o }\n", "ASK { ?s ?p ?o }"], sparqls)
+
     def _test_extractor(self, extractor, expected: int):
         """
         Helper method to test an extractor by letting it fetch its own content.

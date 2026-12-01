@@ -211,9 +211,11 @@ class WikidataQueryExtractor:
                 # MediaWiki removes the <tvar name="1"> tags first, so their = does not name an argument
                 arguments = Template(self.RE_TVAR_TAGS.sub(r"\1", template.string)).arguments
                 if arguments:
-                    # Assuming the first argument contains the query text up to its first |
+                    # The argument named query, or else the first, contains the query text up to its first |
                     # and the positional arguments the rest, see https://www.wikidata.org/wiki/Module:ConcatArgs
-                    sparql = "|".join([arguments[0].value] + [arg.value for arg in arguments[1:] if arg.positional])
+                    start = next((arg for arg in arguments if arg.name.strip() == "query"), arguments[0])
+                    rest = [arg.value for arg in arguments if arg.positional and arg is not start]
+                    sparql = "|".join([start.value] + rest)
                     if sparql:
                         query = self.create_named_query(title=section.title, markup=section.plain_text(), sparql=sparql)
                         self.named_query_list.add(query)
