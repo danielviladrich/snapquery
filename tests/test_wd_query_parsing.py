@@ -64,6 +64,23 @@ class TestWikidataQueryParsing(Basetest):
             with self.subTest(extractor=extractor):
                 self._test_extractor(extractor, expected)
 
+    def test_query_with_translate_tags(self):
+        """
+        A translated comment in a query stays on one line when its <translate> tags are removed
+        """
+        wikitext = """== Query ==
+{{SPARQL|query=# <translate nowrap><!--T:1002--> Count</translate>
+# <translate nowrap><!--T:1003-->
+Show a chart
+</translate>
+SELECT * { ?s <translate> ?o }
+}}
+"""
+        extractor = self.wikidata_example_extractor
+        extractor.extract_queries(wikitext)
+        sparqls = [query.sparql for query in extractor.named_query_list.queries]
+        self.assertEqual(["# Count\n# Show a chart\nSELECT * { ?s <translate> ?o }\n"], sparqls)
+
     def test_subsection_query_extracted_once(self):
         """
         A query below a subheading whose parent section holds no other query

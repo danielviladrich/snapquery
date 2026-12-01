@@ -34,6 +34,9 @@ class WikidataQueryExtractor:
     RE_TRANSLATE_TAGS = re.compile(r"<translate>(.*?)<\/translate>", flags=re.DOTALL)
     RE_TVAR_TAGS = re.compile(r"<tvar name=[^<>]*>(.*?)</tvar>", flags=re.DOTALL)
     RE_TRANS_COMMENT = re.compile(r"<!--T:\d+-->")
+    # in a query they go together with the newline next to them, which would end a # comment
+    RE_QUERY_TRANSLATE_TAGS = re.compile(r"<translate(?: nowrap)?>\n?(.*?)\n?</translate>", flags=re.DOTALL)
+    RE_QUERY_TRANS_COMMENT = re.compile(r"<!--T:\d+-->[\n ]?")
 
     # Regex for HTML comments other than the translation comments above
     RE_HTML_COMMENT = re.compile(r"<!--(?!T:\d+-->).*?-->", flags=re.DOTALL)
@@ -222,6 +225,8 @@ class WikidataQueryExtractor:
                     if sparql:
                         # as MediaWiki does before it publishes the query
                         sparql = self.RE_HTML_COMMENT.sub("", sparql).replace("{{!}}", "|")
+                        sparql = self.RE_QUERY_TRANSLATE_TAGS.sub(r"\1", sparql)
+                        sparql = self.RE_QUERY_TRANS_COMMENT.sub("", sparql)
                         query = self.create_named_query(title=section.title, markup=section.plain_text(), sparql=sparql)
                         self.named_query_list.add(query)
             return
